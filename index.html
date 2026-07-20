@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSON Payload Builder</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#0d0f12;--surf:#13161b;--surf2:#181c23;--brd:#1f2430;--acc:#00e5b0;--acc2:#0077ff;--txt:#f0f4f8;--mut:#8a9ab5;--err:#ff4d6d}
+  body{background:var(--bg);color:var(--txt);font-family:'Syne',system-ui,sans-serif;padding:28px;max-width:960px;margin:0 auto;font-size:14px}
+  h1{color:var(--acc);font-size:1.5rem;font-weight:800;letter-spacing:-0.03em;margin-bottom:2px}
+  .sub{color:var(--mut);font-size:0.7rem;margin-bottom:24px;font-family:'JetBrains Mono',monospace}
+  .box{background:var(--surf);border:1px solid var(--brd);border-radius:8px;padding:16px;margin-bottom:14px}
+  label{display:block;font-size:0.62rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#a0b0c8;margin-bottom:5px}
+  input,textarea,select{width:100%;background:var(--surf2);border:1px solid var(--brd);border-radius:5px;color:var(--txt);font-family:'JetBrains Mono',monospace;font-size:0.75rem;padding:9px 11px;outline:none;resize:vertical;transition:border-color .2s}
+  input:focus,textarea:focus,select:focus{border-color:var(--acc)}
+  input::placeholder,textarea::placeholder{color:#5a6d8a}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .btn{padding:10px 20px;border-radius:5px;border:none;font-family:'Syne',sans-serif;font-size:0.78rem;font-weight:700;cursor:pointer;letter-spacing:.04em;transition:all .15s}
+  .bp{background:var(--acc2);color:white}.bp:hover{filter:brightness(1.15)}
+  .bs{background:var(--surf);color:var(--txt);border:1px solid var(--brd)}.bs:hover{border-color:var(--acc);color:var(--acc)}
+  .bc{background:transparent;color:var(--err);border:1px solid var(--err)}.bc:hover{background:var(--err);color:white}
+  .qb{padding:4px 11px;border-radius:4px;border:1px solid var(--brd);background:var(--surf2);color:var(--mut);font-family:'JetBrains Mono',monospace;font-size:0.62rem;cursor:pointer;margin:2px;transition:all .15s}
+  .qb:hover{border-color:var(--acc2);color:var(--acc2)}
+  .hint{font-size:0.6rem;color:#7a8fa8;margin-top:4px;font-family:'JetBrains Mono',monospace}
+  .warn{color:#ffb347;font-size:0.62rem;display:none;margin-top:5px;font-family:'JetBrains Mono',monospace}.warn.show{display:block}
+  .stat{font-size:0.68rem;font-family:'JetBrains Mono',monospace}
+  .row{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .sec-hdr{font-size:0.65rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#a0b0c8;margin-bottom:10px}
+  .out-box{background:var(--surf2);border:2px solid var(--acc);border-radius:6px;padding:14px;font-family:'JetBrains Mono',monospace;font-size:0.73rem;line-height:1.65;color:#c8dff0;white-space:pre-wrap;word-break:break-all;min-height:80px;transition:border-color .2s}
+  .out-box.err{border-color:var(--err);color:var(--err)}
+  .out-box.empty{color:var(--mut);font-style:italic;border-color:var(--brd)}
+  .ohdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .ctr{font-size:0.62rem;color:var(--acc);background:rgba(0,229,176,0.1);padding:2px 8px;border-radius:3px}
+  .cp{color:var(--acc)!important;border-color:var(--acc)!important}
+  .fmr{display:grid;grid-template-columns:1fr 18px 1fr;align-items:center;gap:7px;margin-bottom:6px}
+  .mlbl{color:var(--acc2);font-family:'JetBrains Mono',monospace;font-size:0.65rem;background:rgba(0,119,255,0.07);padding:5px 8px;border-radius:4px;border:1px solid rgba(0,119,255,0.18);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mwrap{margin-bottom:7px}
+  select{cursor:pointer}
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--acc);color:var(--bg);font-family:'Syne',sans-serif;font-weight:700;font-size:0.78rem;padding:10px 18px;border-radius:6px;opacity:0;transform:translateY(8px);transition:all .2s;pointer-events:none;z-index:999}
+  .toast.show{opacity:1;transform:translateY(0)}
+</style>
+</head>
+<body>
+
+<h1>JSON Payload Builder</h1>
+<p class="sub">// fill data → pick template → parse → copy output</p>
+
+<div class="box">
+  <div class="sec-hdr">Step 1 — Your Data</div>
+  <div style="margin-bottom:12px">
+    <label>Account ID / GUID</label>
+    <input type="text" id="acct" placeholder="e.g. ec2ea6cb-ba0c-4ede-9e88-ae749798e870" />
+  </div>
+  <div class="two">
+    <div>
+      <label>Phone Numbers (DIDs)</label>
+      <textarea id="dids" style="min-height:130px" placeholder="One per line:&#10;12367636031&#10;12367636032&#10;12367636033" oninput="chk()"></textarea>
+      <p class="hint">One number per line — 11-digit format</p>
+    </div>
+    <div>
+      <label>JIDs <span style="color:var(--mut);font-weight:400;text-transform:none;letter-spacing:0;font-size:0.6rem">(if required)</span></label>
+      <textarea id="jids" style="min-height:130px" placeholder="JIDs only — one per line:&#10;fd59fffa-...@ips401.telecomsvc.com&#10;&#10;OR paste tab-separated DID+JID pairs:&#10;12367636031&#9;fd59fffa-...@ips401.telecomsvc.com&#10;12367636032&#9;4b7ac153-...@ips401.telecomsvc.com" oninput="parseJids()"></textarea>
+      <p class="hint" id="jidsHint">Paste JIDs only, or tab-separated phone+JID pairs — DIDs will auto-split</p>
+    </div>
+  </div>
+  <p class="warn" id="cw">⚠ DID and JID counts don't match</p>
+</div>
+
+<div class="box">
+  <div class="sec-hdr">Step 2 — JSON Template</div>
+  <div style="margin-bottom:10px">
+    <button class="qb" onclick="lt('ep')">Enable Phones (array)</button>
+    <button class="qb" onclick="lt('es')">Enable Phone (single)</button>
+    <button class="qb" onclick="lt('gs')">Get Statuses</button>
+    <button class="qb" onclick="lt('dp')">Disable Phones</button>
+    <button class="qb" onclick="lt('del')">Delete Phones</button>
+    <button class="qb" onclick="lt('gpi')">Get Phone Numbers Info</button>
+  </div>
+  <textarea id="tpl" style="min-height:150px" placeholder="Paste your JSON template here, or click a quick-load button above..."></textarea>
+  <p class="hint" style="margin-top:6px">Use "string" for text fields, 0 for numbers. Arrays define repeating structures.</p>
+  <div class="row">
+    <button class="btn bp" onclick="doParse()">Parse + Generate →</button>
+    <span class="stat" id="stat"></span>
+  </div>
+</div>
+
+<div class="box" id="outSec" style="border-color:#0f3020;display:none">
+  <div class="ohdr">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="sec-hdr" style="margin:0;color:var(--acc)">Step 3 — Output</div>
+      <span class="ctr" id="ctr"></span>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn bs" style="padding:6px 14px;font-size:0.72rem" id="cpBtn" onclick="doCopy()">Copy Output</button>
+      <button class="btn bc" style="padding:6px 14px;font-size:0.72rem" onclick="doClear()">Clear All</button>
+    </div>
+  </div>
+  <div class="out-box empty" id="out">Output will appear here...</div>
+</div>
+
+<div class="box" id="mapSec" style="border-color:#0d1a2d;display:none">
+  <div class="sec-hdr" style="cursor:pointer;user-select:none" onclick="togMap()">
+    Field Mapping
+    <span id="mapBadge" style="background:rgba(0,229,176,0.1);color:var(--acc);font-size:0.6rem;padding:2px 8px;border-radius:3px;font-weight:400;text-transform:none;letter-spacing:0;margin-left:6px"></span>
+    <span id="mapIco" style="float:right;color:var(--mut);font-weight:400;text-transform:none;letter-spacing:0">▼ show</span>
+  </div>
+  <div id="mapRows" style="display:none;margin-top:10px"></div>
+</div>
+
+<div class="toast" id="toast">Copied to clipboard!</div>
+
+<script>
+var schema = null;
+var maps = {};
+
+var TPLS = {
+  ep:  '{\n  "accountGuid": "string",\n  "phones": [\n    {\n      "phoneNumber": "string",\n      "jid": "string"\n    }\n  ],\n  "providerId": 1\n}',
+  es:  '{\n  "accountID": "string",\n  "phone": {\n    "phoneNumber": "string",\n    "jid": "string"\n  },\n  "providerId": 1\n}',
+  gs:  '{\n  "accountID": "string",\n  "phoneNumbers": [\n    "string"\n  ]\n}',
+  dp:  '{\n  "accountID": "string",\n  "phoneNumbers": [\n    "string"\n  ]\n}',
+  del: '{\n  "accountID": "string",\n  "phoneNumbers": [\n    "string"\n  ]\n}',
+  gpi: '{\n  "phoneNumbers": [\n    "string"\n  ]\n}'
+};
+
+function lt(n) { document.getElementById('tpl').value = TPLS[n] || ''; doParse(); }
+function pl(t) { return t.split('\n').map(function(s){return s.trim();}).filter(function(s){return s.length>0;}); }
+function setStat(m,c) { var e=document.getElementById('stat'); e.textContent=m; e.style.color=c||'var(--mut)'; }
+function parseJids() {
+  var raw = document.getElementById('jids').value;
+  var lines = raw.split('\n').map(function(l){return l.trim();}).filter(function(l){return l.length>0;});
+  if (!lines.length) { chk(); return; }
+
+  // Detect tab-separated format: "phoneNumber\tjid"
+  var tabLines = lines.filter(function(l){return l.indexOf('\t')!==-1;});
+  if (tabLines.length > 0 && tabLines.length === lines.length) {
+    // All lines are tab-separated — auto-split into DIDs and JIDs
+    var dids = [], jids = [];
+    lines.forEach(function(l){
+      var parts = l.split('\t');
+      var left = parts[0].trim(), right = parts[1] ? parts[1].trim() : '';
+      // left = phone number, right = JID
+      if (left) dids.push(left);
+      if (right) jids.push(right);
+    });
+    document.getElementById('dids').value = dids.join('\n');
+    document.getElementById('jids').value = jids.join('\n');
+    document.getElementById('jidsHint').textContent = '✓ Auto-split ' + dids.length + ' DIDs and JIDs from paired list';
+    document.getElementById('jidsHint').style.color = 'var(--acc)';
+  } else {
+    document.getElementById('jidsHint').textContent = 'Paste JIDs only, or tab-separated phone+JID pairs — DIDs will auto-split';
+    document.getElementById('jidsHint').style.color = '';
+  }
+  chk();
+  if (schema) generate();
+}
+
+function chk() {
+  var d=pl(document.getElementById('dids').value), j=pl(document.getElementById('jids').value), w=document.getElementById('cw');
+  (j.length>0&&d.length!==j.length) ? w.classList.add('show') : w.classList.remove('show');
+}
+
+function dt(v) {
+  if (v===null) return 'null';
+  if (typeof v==='number') return 'number';
+  if (typeof v==='boolean') return 'boolean';
+  if (typeof v==='string') return 'string';
+  if (Array.isArray(v)) {
+    if (!v.length) return 'array_string';
+    var f=v[0];
+    if (typeof f==='object'&&f!==null) return 'array_object';
+    if (typeof f==='number') return 'array_number';
+    return 'array_string';
+  }
+  if (typeof v==='object') return 'object';
+  return 'string';
+}
+
+function gs(key) {
+  var k=(key||'').toLowerCase();
+  if (k==='accountid'||k==='accountguid'||k==='guid'||(k.startsWith('account')&&(k.endsWith('id')||k.endsWith('guid')))) return 'accountId';
+  if (k==='jid'||k.endsWith('jid')||k.startsWith('jid')||k==='sip'||k==='uri') return 'jids';
+  if (k==='phonenumber'||k==='phone'||k==='did'||k==='number'||k.includes('phone')||k.includes('did')||(k.includes('number')&&!k.includes('account'))) return 'dids';
+  return 'manual';
+}
+
+function sid(s) { return s.replace(/[^a-zA-Z0-9_]/g,'_'); }
+
+function mkSel(mk, g, srcs) {
+  var all = [{v:'accountId',l:'Account ID / GUID'},{v:'dids',l:'Phone Numbers (DIDs)'},{v:'jids',l:'JIDs'},{v:'manual',l:'Manual value'}]
+    .filter(function(o){return srcs.indexOf(o.v)!==-1;});
+  if (!all.some(function(o){return o.v===g;})) g = all[0] ? all[0].v : 'manual';
+  var h = '<select data-mk="'+mk+'" onchange="updMap(this)" style="background:var(--surf2);border:1px solid var(--brd);border-radius:4px;color:var(--txt);font-family:\'JetBrains Mono\',monospace;font-size:0.7rem;padding:6px 9px;outline:none;width:100%;cursor:pointer">';
+  all.forEach(function(o){ h += '<option value="'+o.v+'"'+(o.v===g?' selected':'')+'>'+o.l+'</option>'; });
+  return h+'</select>';
+}
+
+function flatten(tmpl, pp) {
+  var fields=[]; pp=pp||'';
+  Object.keys(tmpl).forEach(function(key) {
+    var val=tmpl[key], type=dt(val), path=pp?(pp+'.'+key):key;
+    if (type==='object') {
+      flatten(val,path).forEach(function(f){fields.push(f);});
+    } else if (type==='array_object') {
+      var tpl=val[0];
+      Object.keys(tpl).forEach(function(sk){
+        fields.push({mk:path+'__'+sk,lbl:path+'[].'+sk,type:dt(tpl[sk]),kind:'acol',path:path,sk:sk,def:tpl[sk]});
+      });
+    } else if (type==='array_string'||type==='array_number') {
+      fields.push({mk:path,lbl:path+'[]',type:type,kind:'ascal',path:path,sk:null,def:val[0]});
+    } else {
+      fields.push({mk:path,lbl:path,type:type,kind:'scalar',path:path,sk:null,def:val});
+    }
+  });
+  return fields;
+}
+
+function buildMap(tmpl) {
+  var rows=document.getElementById('mapRows'); rows.innerHTML=''; maps={};
+  var fields=flatten(tmpl), count=0;
+  fields.forEach(function(f) {
+    var key=f.mk, type=f.type, kind=f.kind, id=sid(key);
+
+    if (kind==='scalar'&&type==='number') {
+      maps[key]={src:'manual'};
+      var w=document.createElement('div'); w.style.marginBottom='10px';
+      w.innerHTML='<label>'+f.lbl+' <span style="color:var(--acc2);font-weight:400;text-transform:none;letter-spacing:0">[number]</span></label><input type="number" id="mv_'+id+'" value="'+f.def+'" oninput="generate()" />';
+      rows.appendChild(w);
+    } else if (kind==='scalar'&&type==='boolean') {
+      maps[key]={src:'manual'};
+      var w2=document.createElement('div'); w2.style.marginBottom='10px';
+      w2.innerHTML='<label>'+f.lbl+' <span style="color:var(--acc2);font-weight:400;text-transform:none;letter-spacing:0">[boolean]</span></label><input type="text" id="mv_'+id+'" value="'+f.def+'" placeholder="true or false" oninput="generate()" />';
+      rows.appendChild(w2);
+    } else if (kind==='scalar'&&type==='string') {
+      var g=gs(key.split('.').pop()), isArrSrc=g==='dids'||g==='jids';
+      var allowed=isArrSrc?['dids','jids','manual']:['accountId','manual'];
+      if (allowed.indexOf(g)===-1) g=allowed[0];
+      maps[key]={src:g}; count++;
+      var r=document.createElement('div'); r.className='fmr';
+      r.innerHTML='<div class="mlbl" title="'+f.lbl+'">'+f.lbl+'</div><div style="color:var(--acc);text-align:center;font-size:1rem">→</div>'+mkSel(key,g,allowed);
+      rows.appendChild(r);
+      var mw=document.createElement('div'); mw.id='mwrap_'+id; mw.className='mwrap'; mw.style.display=g==='manual'?'':'none';
+      mw.innerHTML='<input type="text" id="mv_'+id+'" placeholder="Enter value for '+f.lbl+'" oninput="generate()" />';
+      rows.appendChild(mw);
+    } else if (kind==='ascal') {
+      var g2=gs(key.split('.').pop()); if(g2==='accountId')g2='dids';
+      var al2=['dids','jids','manual']; if(al2.indexOf(g2)===-1)g2='dids';
+      maps[key]={src:g2}; count++;
+      var r2=document.createElement('div'); r2.className='fmr';
+      r2.innerHTML='<div class="mlbl" title="'+f.lbl+'">'+f.lbl+'</div><div style="color:var(--acc);text-align:center;font-size:1rem">→</div>'+mkSel(key,g2,al2);
+      rows.appendChild(r2);
+      var mw2=document.createElement('div'); mw2.id='mwrap_'+id; mw2.className='mwrap'; mw2.style.display=g2==='manual'?'':'none';
+      mw2.innerHTML='<textarea id="mv_'+id+'" style="min-height:80px" placeholder="One value per line" oninput="generate()"></textarea>';
+      rows.appendChild(mw2);
+    } else if (kind==='acol') {
+      var g3=gs(f.sk); if(g3==='accountId')g3='manual';
+      var al3=['dids','jids','manual']; if(al3.indexOf(g3)===-1)g3='manual';
+      maps[key]={src:g3}; count++;
+      var r3=document.createElement('div'); r3.className='fmr';
+      r3.innerHTML='<div class="mlbl" title="'+f.lbl+'">'+f.lbl+'</div><div style="color:var(--acc);text-align:center;font-size:1rem">→</div>'+mkSel(key,g3,al3);
+      rows.appendChild(r3);
+      var mw3=document.createElement('div'); mw3.id='mwrap_'+id; mw3.className='mwrap'; mw3.style.display=g3==='manual'?'':'none';
+      mw3.innerHTML='<input type="text" id="mv_'+id+'" placeholder="Manual value" oninput="generate()" />';
+      rows.appendChild(mw3);
+    }
+  });
+  document.getElementById('mapBadge').textContent=count+' fields mapped';
+  document.getElementById('mapSec').style.display='';
+  document.getElementById('outSec').style.display='';
+  document.getElementById('mapRows').style.display='none';
+  document.getElementById('mapIco').textContent='▼ show';
+  return count;
+}
+
+function doParse() {
+  setStat('Parsing...','var(--mut)');
+  var raw=document.getElementById('tpl').value.trim();
+  if (!raw) { setStat('No template pasted','var(--err)'); return; }
+  var tmpl;
+  try { tmpl=JSON.parse(raw); }
+  catch(e) { setStat('Invalid JSON: '+e.message,'var(--err)'); return; }
+  if (typeof tmpl!=='object'||Array.isArray(tmpl)||tmpl===null) { setStat('Template must be a JSON object { }','var(--err)'); return; }
+  schema=tmpl;
+  try {
+    var c=buildMap(tmpl);
+    setStat('✓ '+c+' fields mapped','var(--acc)');
+    generate();
+  } catch(e) {
+    setStat('Error: '+e.message,'var(--err)');
+    console.error(e);
+  }
+}
+
+function updMap(sel) {
+  var mk=sel.getAttribute('data-mk'), v=sel.value, mw=document.getElementById('mwrap_'+sid(mk));
+  if (mw) mw.style.display=v==='manual'?'':'none';
+  if (maps[mk]) maps[mk].src=v;
+  generate();
+}
+
+function srcArr(s) {
+  if (s==='dids') return pl(document.getElementById('dids').value);
+  if (s==='jids') return pl(document.getElementById('jids').value);
+  return [];
+}
+function srcScalar(s) { return s==='accountId' ? document.getElementById('acct').value.trim() : ''; }
+
+function buildResult(tmpl, pp) {
+  pp=pp||''; var res={};
+  Object.keys(tmpl).forEach(function(key) {
+    var val=tmpl[key], type=dt(val), path=pp?(pp+'.'+key):key;
+    if (type==='object') {
+      res[key]=buildResult(val,path);
+    } else if (type==='array_object') {
+      var tpl=val[0], sks=Object.keys(tpl), cols={}, rowCount=null;
+      sks.forEach(function(sk) {
+        var mk=path+'__'+sk, mp=maps[mk]; if(!mp){cols[sk]=[];return;}
+        var data=mp.src==='manual'?(function(){var e=document.getElementById('mv_'+sid(mk));return e?pl(e.value):[];}()):srcArr(mp.src);
+        cols[sk]=data; if(rowCount===null||data.length<rowCount)rowCount=data.length;
+      });
+      if (!rowCount) throw new Error('No data for "'+path+'". Add Phone Numbers / JIDs in Step 1.');
+      var rows=[];
+      for (var i=0;i<rowCount;i++) { var obj={}; sks.forEach(function(sk){obj[sk]=(cols[sk]&&cols[sk][i]!==undefined)?cols[sk][i]:'';});rows.push(obj); }
+      res[key]=rows;
+    } else if (type==='array_string'||type==='array_number') {
+      var mp2=maps[path];
+      var d2=(!mp2||mp2.src==='manual')?(function(){var e=document.getElementById('mv_'+sid(path));return e?pl(e.value):[];}()):srcArr(mp2.src);
+      if (!d2.length) throw new Error('No data for "'+path+'". Add Phone Numbers in Step 1.');
+      res[key]=type==='array_number'?d2.map(Number):d2;
+    } else if (type==='string') {
+      var mp3=maps[path], d3;
+      if (!mp3||mp3.src==='manual') { var e3=document.getElementById('mv_'+sid(path)); d3=e3?e3.value.trim():''; }
+      else if (mp3.src==='accountId') { d3=srcScalar(mp3.src); }
+      else { var a3=srcArr(mp3.src); d3=a3.length?a3[0]:''; }
+      if (!d3) throw new Error('"'+path+'" is empty. Fill in Step 1.');
+      res[key]=d3;
+    } else if (type==='number') {
+      var e4=document.getElementById('mv_'+sid(path)); res[key]=e4?(parseFloat(e4.value)||0):0;
+    } else if (type==='boolean') {
+      var e5=document.getElementById('mv_'+sid(path)); res[key]=e5?(e5.value.trim()==='true'):false;
+    }
+  });
+  return res;
+}
+
+function generate() {
+  if (!schema) return;
+  var out=document.getElementById('out');
+  try {
+    var result=buildResult(schema);
+    var json=JSON.stringify(result,null,2);
+    out.textContent=json; out.className='out-box';
+    out.style.borderColor='var(--acc)';
+    var aLen=null;
+    Object.keys(result).forEach(function(k){var v=result[k];if(Array.isArray(v)&&(aLen===null||v.length>aLen))aLen=v.length;});
+    document.getElementById('ctr').textContent=aLen!==null?(aLen+' entr'+(aLen!==1?'ies':'y')):'';
+  } catch(e) {
+    out.textContent='// '+e.message; out.className='out-box err';
+    out.style.borderColor='var(--err)';
+    document.getElementById('ctr').textContent='';
+  }
+}
+
+function doCopy() {
+  var text=document.getElementById('out').textContent;
+  if (!text||text.startsWith('//')) return;
+  navigator.clipboard.writeText(text).then(function(){
+    var t=document.getElementById('toast'); t.classList.add('show');
+    setTimeout(function(){t.classList.remove('show');},2200);
+    var b=document.getElementById('cpBtn'); b.textContent='Copied!'; b.classList.add('cp');
+    setTimeout(function(){b.textContent='Copy Output';b.classList.remove('cp');},2000);
+  });
+}
+
+function togMap() {
+  var r=document.getElementById('mapRows'), ic=document.getElementById('mapIco');
+  var v=r.style.display!=='none'; r.style.display=v?'none':''; ic.textContent=v?'▼ show':'▲ hide';
+}
+
+function doClear() {
+  ['acct','dids','jids','tpl'].forEach(function(id){document.getElementById(id).value='';});
+  document.getElementById('outSec').style.display='none';
+  document.getElementById('mapSec').style.display='none';
+  document.getElementById('mapRows').innerHTML='';
+  document.getElementById('out').textContent='Output will appear here...';
+  document.getElementById('out').className='out-box empty';
+  document.getElementById('out').style.borderColor='';
+  document.getElementById('ctr').textContent='';
+  document.getElementById('stat').textContent='';
+  document.getElementById('cw').classList.remove('show');
+  schema=null; maps={};
+}
+</script>
+</body>
+</html>
